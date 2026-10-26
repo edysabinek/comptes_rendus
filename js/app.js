@@ -246,6 +246,11 @@ function displaySummary(entries, rangeLabel, containerId = 'weeklySummary') {
         </div>
 
         <div class="summary-item">
+          <div class="summary-label">📄 Traités distribués</div>
+          <div class="summary-value">${summary.Traites} traité${summary.Traites > 1 ? 's' : ''}</div>
+        </div>
+
+        <div class="summary-item">
           <div class="summary-label">🍽️ Jeûnes</div>
           <div class="summary-value">Partiel: ${summary.JP} • Complet: ${summary.JC}</div>
         </div>
@@ -263,7 +268,8 @@ function calculateWeeklySummary(entries) {
     LLC: { nb: 0, duree: 0 },
     EV: { duree: 0 },
     JP: 0,
-    JC: 0
+    JC: 0,
+    Traites: 0
   };
 
   // Compteur de thèmes pour PS
@@ -317,6 +323,7 @@ function calculateWeeklySummary(entries) {
 
     if (entry.Activité === 'JP') summary.JP += 1;
     if (entry.Activité === 'JC') summary.JC += 1;
+    if (entry.Activité === 'Traités') summary.Traites += (entry.Traites || 0);
   });
 
   // Formater les durées
@@ -460,6 +467,127 @@ document.getElementById('showCustomStatsBtn').onclick = () => {
   const rangeLabel = `DU ${startD}/${startM} AU ${endD}/${endM}`;
   displaySummary(filtered, rangeLabel, 'customPeriodSummary');
 };
+
+// === CALCUL IMPORTUNITÉS / PROCLAMATIONS ===
+const showImpBtn = document.getElementById('showImpStatsBtn');
+if (showImpBtn) {
+  showImpBtn.onclick = () => {
+    calculateImportunitesStats();
+  };
+}
+
+function calculateImportunitesStats() {
+  const startStr = document.getElementById('impStartDate')?.value;
+  const endStr = document.getElementById('impEndDate')?.value;
+  const searchTheme = (document.getElementById('impThemeInput')?.value || '').trim().toLowerCase();
+  const resultsContainer = document.getElementById('impResults');
+
+  if (!resultsContainer) return;
+
+  if (!startStr || !endStr) {
+    showStatus('Veuillez sélectionner les dates de début et de fin', 'error');
+    return;
+  }
+
+  if (startStr > endStr) {
+    showStatus('La date de début doit être antérieure ou égale à la date de fin', 'error');
+    return;
+  }
+
+  // Filtrer les entrées sur la plage
+  const filtered = journal.filter(entry => {
+    if (!['Importunités', 'Proclamations'].includes(entry.Activité)) return false;
+    const [d, m, y] = entry.Date.split('/');
+    const entryDateStr = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    return entryDateStr >= startStr && entryDateStr <= endStr;
+  });
+
+  // Agréger par thème (insensible à la casse)
+  const themeMap = {};
+  let totalGlobal = 0;
+
+  filtered.forEach(entry => {
+    const rawTheme = entry.Theme || entry.Commentaire || 'Sans thème';
+    const count = Number(entry.Nombre) || 0;
+    const key = rawTheme.trim().toLowerCase();
+
+    // Filtre par thème si spécifié
+    if (searchTheme && key !== searchTheme) {
+      return;
+    }
+
+    if (!themeMap[key]) {
+      themeMap[key] = {
+        name: rawTheme.trim(),
+        total: 0,
+        importunites: 0,
+        proclamations: 0,
+        countEntries: 0
+      };
+    }
+
+    themeMap[key].total += count;
+    if (entry.Activité === 'Importunités') {
+      themeMap[key].importunites += count;
+    } else if (entry.Activité === 'Proclamations') {
+      themeMap[key].proclamations += count;
+    }
+    themeMap[key].countEntries += 1;
+    totalGlobal += count;
+  });
+
+  const list = Object.values(themeMap).sort((a, b) => b.total - a.total);
+  const [startY, startM, startD] = startStr.split('-');
+  const [endY, endM, endD] = endStr.split('-');
+  const periodLabel = `Du ${startD}/${startM}/${startY} au ${endD}/${endM}/${endY}`;
+
+  if (list.length === 0) {
+    resultsContainer.innerHTML = `
+      <div style="margin-top: 1rem;">
+        <div style="background: rgba(99, 102, 241, 0.08); padding: 0.6rem 1rem; border-radius: var(--radius-sm); font-weight: 600; margin-bottom: 1rem;">
+          📅 ${periodLabel} ${searchTheme ? `• Thème: "${searchTheme}"` : ''}
+        </div>
+        <p class="empty-state">Total : <strong>0</strong> — aucune importunité ou proclamation trouvée pour cette sélection.</p>
+      </div>
+    `;
+    return;
+  }
+
+  resultsContainer.innerHTML = `
+    <div style="margin-top: 1.5rem;">
+      <div style="background: rgba(99, 102, 241, 0.08); color: var(--primary-dark); padding: 0.6rem 1rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.95rem; margin-bottom: 1.25rem;">
+        📅 ${periodLabel} ${searchTheme ? `• Filtre thème: "${searchTheme}"` : ''}
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">${totalGlobal.toLocaleString()}</div>
+          <div class="stat-label">Total cumulé</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${list.length}</div>
+          <div class="stat-label">Thème(s) représenté(s)</div>
+        </div>
+      </div>
+
+      <div class="theme-breakdown" style="margin-top: 1.5rem;">
+        ${list.map(item => `
+          <div class="theme-breakdown-item" style="border-left-color: var(--primary);">
+            <div class="theme-breakdown-info">
+              <div class="theme-breakdown-name">${item.name}</div>
+              <div class="theme-breakdown-time">
+                Détail : ${item.importunites > 0 ? `${item.importunites.toLocaleString()} importunité(s)` : ''}${item.importunites > 0 && item.proclamations > 0 ? ' • ' : ''}${item.proclamations > 0 ? `${item.proclamations.toLocaleString()} proclamation(s)` : ''}
+              </div>
+            </div>
+            <div style="font-weight: 700; font-size: 1.2rem; color: var(--primary);">
+              ${item.total.toLocaleString()}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
 
 // === ANALYSE PAR THÈMES ===
 function initializeAnalysisControls() {

@@ -63,6 +63,58 @@ export function parseSamsungNote(text, year, month) {
       m => activities.push(row(date, day, 'EV', m[1], m[2], ''))
     );
 
+
+    // Traités (nombre de traités évangéliques distribués)
+    const traiteMatch = block.match(/Trait[eé]s?\s*[=:]\s*(\d+)/i);
+
+    if (traiteMatch) {
+      activities.push({
+        Date: date,
+        Jour: day,
+        Activité: 'Traités',
+        Accomplie: 1,
+        Heure_Debut: '00:00',
+        Heure_Fin: '00:00',
+        Duree: '00:00',
+        Duree_minutes: 0,
+        Commentaire: '',
+        Traites: parseInt(traiteMatch[1], 10)
+      });
+    }
+
+    // Importunités / Proclamations (détails de prière chiffrés par thème)
+    const lines = block.split(/\r?\n/);
+    lines.forEach(line => {
+      const m = line.match(/^\s*(?:[✅️❌️*•◦\s]*)(Importunit[eé]s?|Proclamations?)\s*=\s*(.+)$/i);
+      if (!m) return;
+      const rawType = m[1].trim();
+      const kind = rawType.toLowerCase().startsWith('imp') ? 'Importunités' : 'Proclamations';
+      const contentStr = m[2];
+      const segments = contentStr.split(/[,;]/);
+
+      segments.forEach(seg => {
+        const s = seg.trim();
+        if (!s) return;
+        const pairMatch = s.match(/^(\d+)\s*[:\s-]\s*(.+)$/);
+        if (pairMatch) {
+          const count = parseInt(pairMatch[1], 10);
+          const themeName = pairMatch[2].trim();
+          activities.push({
+            Date: date,
+            Jour: day,
+            Activité: kind,
+            Accomplie: 1,
+            Heure_Debut: '00:00',
+            Heure_Fin: '00:00',
+            Duree: '00:00',
+            Duree_minutes: 0,
+            Commentaire: `${themeName} (${count})`,
+            Theme: themeName,
+            Nombre: count
+          });
+        }
+      });
+    });
     // Jeunes
     extract(block, /✅️\s*Jeune\s*=\s*(Partiel|Complet)/gi,
       m => activities.push(applyJeuneToDay(date, day, m[1]))

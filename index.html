@@ -195,6 +195,39 @@ PS = 05h05 - 05h17 : Moi
                 <div id="customPeriodSummary"></div>
             </div>
 
+            <!-- Rubrique: Importunités / Proclamations -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">🎺📢</span>
+                    <h2>Importunités / Proclamations</h2>
+                </div>
+                <p class="info-text">
+                    Consultez le nombre total d'importunités ou proclamations élevées sur une période donnée en fonction du thème.
+                </p>
+                <div class="row">
+                    <div class="col col-md-3 form-group">
+                        <label for="impStartDate">Date de début</label>
+                        <input type="date" id="impStartDate" class="input-field">
+                    </div>
+                    <div class="col col-md-3 form-group">
+                        <label for="impEndDate">Date de fin</label>
+                        <input type="date" id="impEndDate" class="input-field">
+                    </div>
+                    <div class="col col-md-4 form-group">
+                        <label for="impThemeInput">Thème recherché (laisser vide pour tous)</label>
+                        <input type="text" id="impThemeInput" placeholder="Ex: Imp1, Fr, ..." class="input-field">
+                    </div>
+                    <div class="col col-md-2 form-group" style="display: flex; align-items: flex-end;">
+                        <button id="showImpStatsBtn" class="btn btn-primary"
+                            style="width: 100%; padding: 0.875rem 1rem;">
+                            <span class="btn-icon">🔍</span>
+                            Calculer
+                        </button>
+                    </div>
+                </div>
+                <div id="impResults"></div>
+            </div>
+
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">📊</span>

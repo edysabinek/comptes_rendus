@@ -161,7 +161,8 @@ function createMonthlyResumeSheet(workbook, journal, monthLabel) {
     { header: 'LLC Durée', key: 'LLC_Duree', width: 12 },
     { header: 'JP', key: 'JP', width: 8 },
     { header: 'JC', key: 'JC', width: 8 },
-    { header: 'Évang', key: 'Evang', width: 10 }
+    { header: 'Évang', key: 'Evang', width: 10 },
+    { header: 'Traités', key: 'Traites', width: 10 }
   ];
 
   // Styliser l'en-tête
@@ -384,7 +385,8 @@ function initDay(date) {
     LLC_Duree: 0,
     JP: 0,
     JC: 0,
-    Evang: 0
+    Evang: 0,
+    Traites: 0
   };
 }
 
@@ -461,6 +463,13 @@ function aggregate(d, r, semaineTotal, moisTotal) {
     moisTotal.Evang += min;
   }
 
+  if (r.Activité === 'Traités') {
+    const nb = r.Traites || 0;
+    d.Traites += nb;
+    semaineTotal.Traites += nb;
+    moisTotal.Traites += nb;
+  }
+
   if (r.Activité === 'JC') {
     d.JC += 1;
 
@@ -482,7 +491,7 @@ function aggregate(d, r, semaineTotal, moisTotal) {
 function aggregate_all_with_iso_weeks(journal) {
   let byDay = {};
   let weeklyTotals = {};
-  let moisTotal = { Date: 'Total Mois', LB_livres: '', LB_NB: 0, LB_Duree: 0, PS_NB: 0, PS_Duree: 0, RDQD_NB: 0, RDQD_Duree: 0, PEG_NB: 0, PEG_Duree: 0, LLC_Nom_Livre: '', LLC_NB: 0, LLC_Duree: 0, JP: 0, JC: 0, Evang: 0 };
+  let moisTotal = { Date: 'Total Mois', LB_livres: '', LB_NB: 0, LB_Duree: 0, PS_NB: 0, PS_Duree: 0, RDQD_NB: 0, RDQD_Duree: 0, PEG_NB: 0, PEG_Duree: 0, LLC_Nom_Livre: '', LLC_NB: 0, LLC_Duree: 0, JP: 0, JC: 0, Evang: 0, Traites: 0 };
 
   journal.forEach(d => {
     const current_date = parseFRDate(d.Date);
@@ -491,7 +500,7 @@ function aggregate_all_with_iso_weeks(journal) {
 
     // Initialiser le total hebdomadaire si nécessaire
     if (!weeklyTotals[weekKey]) {
-      weeklyTotals[weekKey] = { Date: weekKey, LB_livres: '', LB_NB: 0, LB_Duree: 0, PS_NB: 0, PS_Duree: 0, RDQD_NB: 0, RDQD_Duree: 0, PEG_NB: 0, PEG_Duree: 0, LLC_Nom_Livre: '', LLC_NB: 0, LLC_Duree: 0, JP: 0, JC: 0, Evang: 0 };
+      weeklyTotals[weekKey] = { Date: weekKey, LB_livres: '', LB_NB: 0, LB_Duree: 0, PS_NB: 0, PS_Duree: 0, RDQD_NB: 0, RDQD_Duree: 0, PEG_NB: 0, PEG_Duree: 0, LLC_Nom_Livre: '', LLC_NB: 0, LLC_Duree: 0, JP: 0, JC: 0, Evang: 0, Traites: 0 };
     }
 
     // Initialiser le jour si nécessaire
