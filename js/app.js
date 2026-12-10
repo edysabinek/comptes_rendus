@@ -1,6 +1,7 @@
 import { parseSamsungNote } from './parser.js';
 import { generateExcel, parseFRDate } from './excel.js';
 import { validateSamsungNote } from './validator.js';
+import { initializeShareModal, openShareModal } from './share.js';
 
 // === ÉTAT GLOBAL ===
 let journal = [];
@@ -24,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderThemesHelp();
   updateYearInput();
   initializeAnalysisControls();
+  initializeShareModal();
 });
 
 // === GESTION DES ONGLETS ===
@@ -49,6 +51,10 @@ function initializeTabs() {
 // === ANNÉE ===
 function updateYearInput() {
   yearInput.value = currentYear;
+  const globalYearInput = document.getElementById('globalStatsYear');
+  if (globalYearInput && !globalYearInput.value) {
+    globalYearInput.value = currentYear;
+  }
 }
 
 yearInput.addEventListener('change', () => {
@@ -237,7 +243,17 @@ function displaySummary(entries, rangeLabel, containerId = 'weeklySummary') {
 
         <div class="summary-item">
           <div class="summary-label">📚 LLC</div>
-          <div class="summary-value">${summary.LLC.duree} • ${summary.LLC.nb} pages</div>
+          <div class="summary-value">${summary.LLC.duree} • ${summary.LLC.nb} pages${summary.LLC.books.length > 0 ? ` • ${summary.LLC.books.length} livre${summary.LLC.books.length > 1 ? 's' : ''}` : ''}</div>
+          ${summary.LLC.books.length > 0 ? `
+            <div class="summary-sublist">
+              ${summary.LLC.books.map(b => `
+                <div class="summary-subitem">
+                  <span class="summary-subitem-name">📖 ${escapeHtml(b.title)}</span>
+                  ${b.pages > 0 ? `<span class="summary-subitem-meta">${b.pages} p.</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div class="summary-item">
@@ -248,6 +264,16 @@ function displaySummary(entries, rangeLabel, containerId = 'weeklySummary') {
         <div class="summary-item">
           <div class="summary-label">📄 Traités distribués</div>
           <div class="summary-value">${summary.Traites} traité${summary.Traites > 1 ? 's' : ''}</div>
+          ${summary.TraiteLibelles.length > 0 ? `
+            <div class="summary-sublist">
+              ${summary.TraiteLibelles.map(l => `
+                <div class="summary-subitem">
+                  <span class="summary-subitem-name">${escapeHtml(l.name)}</span>
+                  <span class="summary-subitem-meta">×${l.count}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div class="summary-item">
@@ -255,8 +281,19 @@ function displaySummary(entries, rangeLabel, containerId = 'weeklySummary') {
           <div class="summary-value">Partiel: ${summary.JP} • Complet: ${summary.JC}</div>
         </div>
       </div>
+
+      <div class="summary-share-actions">
+        <button type="button" class="btn-share" id="shareBtn_${containerId}">
+          <span>📤</span>
+          <span>Partager</span>
+        </button>
+      </div>
     </div>
   `;
+
+  document.getElementById(`shareBtn_${containerId}`)?.addEventListener('click', () => {
+    openShareModal(entries);
+  });
 }
 
 function calculateWeeklySummary(entries) {
@@ -265,15 +302,19 @@ function calculateWeeklySummary(entries) {
     PS: { nb: 0, duree: 0, themes: [] },
     RDQD: { nb: 0, duree: 0 },
     PEG: { nb: 0, duree: 0 },
-    LLC: { nb: 0, duree: 0 },
+    LLC: { nb: 0, duree: 0, books: [] },
     EV: { duree: 0 },
     JP: 0,
     JC: 0,
-    Traites: 0
+    Traites: 0,
+    TraiteLibelles: []
   };
 
   // Compteur de thèmes pour PS
   const themeStats = {};
+  const booksMap = new Map();
+  const pagesByDate = new Map();
+  const traiteLibellesMap = new Map();
 
   entries.forEach(entry => {
     if (entry.Accomplie !== 1) return;
@@ -313,8 +354,22 @@ function calculateWeeklySummary(entries) {
     }
 
     if (entry.Activité === 'LLC') {
-      summary.LLC.nb += countPages(entry.Commentaire);
+      const pages = countPages(entry.Commentaire);
+      summary.LLC.nb += pages;
       summary.LLC.duree += minutes;
+      if (pages > 0) {
+        pagesByDate.set(entry.Date, (pagesByDate.get(entry.Date) || 0) + pages);
+      }
+    }
+
+    if (entry.Activité === 'Livre' && entry.Commentaire) {
+      const title = entry.Commentaire.trim();
+      if (title && !booksMap.has(title)) {
+        booksMap.set(title, { title, pages: 0, dates: new Set() });
+      }
+      if (title) {
+        booksMap.get(title).dates.add(entry.Date);
+      }
     }
 
     if (entry.Activité === 'EV') {
@@ -323,8 +378,31 @@ function calculateWeeklySummary(entries) {
 
     if (entry.Activité === 'JP') summary.JP += 1;
     if (entry.Activité === 'JC') summary.JC += 1;
-    if (entry.Activité === 'Traités') summary.Traites += (entry.Traites || 0);
+    if (entry.Activité === 'Traités') {
+      summary.Traites += (entry.Traites || 0);
+      if (Array.isArray(entry.Libelles)) {
+        entry.Libelles.forEach(item => {
+          if (!item || !item.name) return;
+          const key = item.name.trim();
+          traiteLibellesMap.set(key, (traiteLibellesMap.get(key) || 0) + (item.count || 1));
+        });
+      }
+    }
   });
+
+  // Associer les pages lues par date aux livres correspondants
+  const usedPageDates = new Set();
+  booksMap.forEach(book => {
+    book.dates.forEach(d => {
+      if (!usedPageDates.has(d) && pagesByDate.has(d)) {
+        book.pages += pagesByDate.get(d);
+        usedPageDates.add(d);
+      }
+    });
+  });
+
+  summary.LLC.books = [...booksMap.values()].map(({ title, pages }) => ({ title, pages }));
+  summary.TraiteLibelles = [...traiteLibellesMap.entries()].map(([name, count]) => ({ name, count }));
 
   // Formater les durées
   summary.LB.duree = formatDuration(summary.LB.duree);
@@ -440,6 +518,79 @@ document.getElementById('restoreFile').onchange = (e) => {
   // Reset input
   e.target.value = '';
 };
+
+// === BILAN GLOBAL ANNUEL ===
+function getJournalEntriesForYear(year) {
+  let entries = [];
+  if (year === currentYear && Array.isArray(journal) && journal.length > 0) {
+    entries = [...journal];
+  } else {
+    try {
+      const raw = localStorage.getItem(`journal_${year}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        entries = parsed;
+      }
+    } catch {
+      entries = [];
+    }
+  }
+  return entries.sort((a, b) => parseFRDate(a.Date) - parseFRDate(b.Date));
+}
+
+function renderGlobalSummary() {
+  const globalYearInput = document.getElementById('globalStatsYear');
+  const selectedYear = Number.parseInt(globalYearInput?.value, 10) || currentYear;
+  const yearEntries = getJournalEntriesForYear(selectedYear);
+
+  if (yearEntries.length === 0) {
+    displaySummary([], '', 'globalSummary');
+    return;
+  }
+
+  const dates = yearEntries.map(e => parseFRDate(e.Date));
+  const minDate = new Date(Math.min(...dates));
+  const maxDate = new Date(Math.max(...dates));
+  const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const rangeLabel = `ANNUEL ${selectedYear} (${fmt(minDate)} - ${fmt(maxDate)})`;
+
+  displaySummary(yearEntries, rangeLabel, 'globalSummary');
+}
+
+function setGlobalSummaryVisibility(visible) {
+  const container = document.getElementById('globalSummary');
+  const btn = document.getElementById('showGlobalStatsBtn');
+  if (!container || !btn) return;
+
+  if (visible) {
+    renderGlobalSummary();
+    container.style.display = 'block';
+    btn.innerHTML = '<span class="btn-icon">🙈</span> Masquer le bilan global';
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-secondary');
+  } else {
+    container.style.display = 'none';
+    btn.innerHTML = '<span class="btn-icon">📚</span> Afficher le bilan global';
+    btn.classList.remove('btn-secondary');
+    btn.classList.add('btn-primary');
+  }
+}
+
+const showGlobalBtn = document.getElementById('showGlobalStatsBtn');
+if (showGlobalBtn) {
+  showGlobalBtn.onclick = () => {
+    const container = document.getElementById('globalSummary');
+    const isVisible = container && container.style.display !== 'none';
+    setGlobalSummaryVisibility(!isVisible);
+  };
+}
+
+document.getElementById('globalStatsYear')?.addEventListener('change', () => {
+  const container = document.getElementById('globalSummary');
+  if (container && container.style.display !== 'none') {
+    renderGlobalSummary();
+  }
+});
 
 // === ANALYSE PAR PÉRIODE PERSONNALISÉE (RÉSUMÉ COMPLET) ===
 document.getElementById('showCustomStatsBtn').onclick = () => {

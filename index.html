@@ -167,7 +167,7 @@ PS = 05h05 - 05h17 : Moi
 
         <!-- TAB 3: ANALYSE -->
         <div class="tab-content" id="analyse">
-            <!-- NOUVEAU: Statistiques sur période personnalisée -->
+            <!-- Statistiques sur période personnalisée -->
             <div class="card">
                 <div class="card-header">
                     <span class="card-icon">📅</span>
@@ -270,6 +270,101 @@ PS = 05h05 - 05h17 : Moi
                     <h2>Graphique de répartition</h2>
                 </div>
                 <canvas id="themeChart" width="400" height="300"></canvas>
+            </div>
+
+            <!-- Bilan Global annuel -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">🌐</span>
+                    <h2>Bilan Global</h2>
+                </div>
+                <p class="info-text">
+                    Synthèse complète de vos données enregistrées pour l'année sélectionnée (par défaut l'année en cours), incluant le nombre et la liste des livres lus ainsi que le détail des traités distribués.
+                </p>
+                <div class="row" style="margin-bottom: 1rem;">
+                    <div class="col col-md-4 form-group" style="margin-bottom: 0;">
+                        <label for="globalStatsYear">Année</label>
+                        <input type="number" id="globalStatsYear" placeholder="2026" class="input-field">
+                    </div>
+                    <div class="col col-md-8 form-group" style="display: flex; align-items: flex-end; margin-bottom: 0;">
+                        <button id="showGlobalStatsBtn" class="btn btn-primary" type="button" style="width: 100%;">
+                            <span class="btn-icon">📚</span>
+                            Afficher le bilan global
+                        </button>
+                    </div>
+                </div>
+                <div id="globalSummary" style="display: none;"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL DE PARTAGE DU BILAN -->
+    <div id="shareModal" class="share-modal" aria-hidden="true">
+        <div class="share-modal-content" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+            <div class="share-modal-header">
+                <h2 id="shareModalTitle">📤 Partager le bilan</h2>
+                <button id="closeShareModalBtn" class="share-close-btn" type="button" aria-label="Fermer">&times;</button>
+            </div>
+
+            <div class="share-type-toggle">
+                <button type="button" class="share-type-btn active" data-type="weekly">📅 Bilan Hebdomadaire</button>
+                <button type="button" class="share-type-btn" data-type="monthly">🗓️ Bilan Mensuel</button>
+            </div>
+
+            <div class="share-settings-grid">
+                <div class="form-group">
+                    <label for="shareUserName">Nom / Signature</label>
+                    <input type="text" id="shareUserName" class="input-field" placeholder="Sr Sabine 👩🏽‍🦱">
+                </div>
+            </div>
+
+            <div id="shareWeeklyObjectives" class="share-objectives-grid">
+                <div class="form-group">
+                    <label for="shareObjJeune">Objectif Jeûne (jours)</label>
+                    <input type="number" id="shareObjJeune" class="input-field" placeholder="21">
+                </div>
+            </div>
+
+            <div id="shareMonthlyObjectives" class="share-objectives-grid" style="display: none;">
+                <div class="form-group">
+                    <label for="shareObjRdqd">Obj. RDQD</label>
+                    <input type="number" id="shareObjRdqd" class="input-field" placeholder="30">
+                </div>
+                <div class="form-group">
+                    <label for="shareObjPs">Obj. PS (h)</label>
+                    <input type="number" id="shareObjPs" class="input-field" placeholder="38">
+                </div>
+                <div class="form-group">
+                    <label for="shareObjLb">Obj. LB (chaps)</label>
+                    <input type="number" id="shareObjLb" class="input-field" placeholder="240">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="shareMessagePreview">Aperçu du message (modifiable avant envoi)</label>
+                <textarea id="shareMessagePreview" rows="14" class="textarea-field share-preview-textarea"></textarea>
+            </div>
+
+            <div id="shareFeedback" class="share-feedback"></div>
+
+            <div class="share-actions-bar">
+                <button type="button" id="copyShareBtn" class="btn btn-primary">
+                    <span class="btn-icon">📋</span>
+                    Copier
+                </button>
+                <button type="button" id="whatsappShareBtn" class="btn btn-whatsapp">
+                    <span class="btn-icon">💬</span>
+                    WhatsApp
+                </button>
+                <button type="button" id="emailShareBtn" class="btn btn-secondary">
+                    <span class="btn-icon">✉️</span>
+                    Email
+                </button>
+                <button type="button" id="nativeShareBtn" class="btn btn-secondary">
+                    <span class="btn-icon">📤</span>
+                    Partager...
+                </button>
             </div>
         </div>
     </div>

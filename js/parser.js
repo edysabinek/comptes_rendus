@@ -64,10 +64,15 @@ export function parseSamsungNote(text, year, month) {
     );
 
 
-    // Traités (nombre de traités évangéliques distribués)
+    // Traités (nombre de traités évangéliques distribués + libellés éventuels)
     const traiteMatch = block.match(/Trait[eé]s?\s*[=:]\s*(\d+)/i);
+    const libelleMatch = block.match(/Libell[eé]s?\s*[=:]\s*([^\r\n]+)/i);
+    const libelles = parseTraiteLibelles(libelleMatch ? libelleMatch[1] : '');
+    const traiteCount = traiteMatch
+      ? parseInt(traiteMatch[1], 10)
+      : libelles.reduce((sum, item) => sum + item.count, 0);
 
-    if (traiteMatch) {
+    if (traiteMatch || libelles.length > 0) {
       activities.push({
         Date: date,
         Jour: day,
@@ -77,8 +82,9 @@ export function parseSamsungNote(text, year, month) {
         Heure_Fin: '00:00',
         Duree: '00:00',
         Duree_minutes: 0,
-        Commentaire: '',
-        Traites: parseInt(traiteMatch[1], 10)
+        Commentaire: libelleMatch ? libelleMatch[1].trim() : '',
+        Traites: traiteCount,
+        Libelles: libelles
       });
     }
 
@@ -168,6 +174,29 @@ function extract(text, regex, cb) {
 
 function normalize(str) {
   return str.replace(' ', '');
+}
+
+export function parseTraiteLibelles(rawStr) {
+  if (!rawStr || !rawStr.trim()) return [];
+
+  return rawStr
+    .split(/[,;]/)
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(part => {
+      const m = part.match(/^(.+?)\s*[*x×]\s*(\d+)\s*$/i);
+      if (m) {
+        return {
+          name: m[1].trim(),
+          count: parseInt(m[2], 10)
+        };
+      }
+      return {
+        name: part,
+        count: 1
+      };
+    })
+    .filter(item => item.name.length > 0 && item.count > 0);
 }
 
 function applyJeuneToDay(date, day, comment) {
