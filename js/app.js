@@ -1,7 +1,9 @@
-import { parseSamsungNote } from './parser.js';
-import { generateExcel, parseFRDate } from './excel.js';
-import { validateSamsungNote } from './validator.js';
-import { initializeShareModal, openShareModal } from './share.js';
+import { parseSamsungNote, countChapters, countPages } from './parser.js?v=20261214';
+import { generateExcel, parseFRDate } from './excel.js?v=20261214';
+import { validateSamsungNote } from './validator.js?v=20261214';
+import { initializeShareModal, openShareModal } from './share.js?v=20261214';
+
+export { countChapters, countPages };
 
 // === ÉTAT GLOBAL ===
 let journal = [];
@@ -16,17 +18,23 @@ const monthInput = document.getElementById('month');
 const charCount = document.getElementById('charCount');
 
 // === INITIALISATION ===
-document.addEventListener('DOMContentLoaded', () => {
+function initApp() {
   initializeTabs();
-  loadThemes();
-  loadJournal();
+  try { loadThemes(); } catch (e) { console.error('Erreur chargement thèmes:', e); themes = []; }
+  try { loadJournal(); } catch (e) { console.error('Erreur chargement journal:', e); journal = []; }
   updateCharCount();
   renderThemesList();
   renderThemesHelp();
   updateYearInput();
   initializeAnalysisControls();
   initializeShareModal();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
 
 // === GESTION DES ONGLETS ===
 function initializeTabs() {
@@ -1215,82 +1223,6 @@ function parseChapterCountOld(txt) {
   const m = txt.match(/(\d+)\s*(?:-|a|à)*\s*(\d*)/i);
   if (!m) return 0;
   if (m[1] && !m[2]) return 1;
-  return Number(m[2]) - Number(m[1]) + 1;
-}
-
-/**
- * Calcule le nombre de chapitres lus à partir d'une ligne de lecture biblique.
- *
- * Format attendu : "LB = 08h08 - 09h17 : 1Tes 1-5, 2Thes 1-3, 1Tim 1-6"
- *
- * Cas supportés :
- *  - Plage de chapitres  : "1Tes 1-5"  → 5 chapitres
- *  - Chapitre unique     : "Jn 3"      → 1 chapitre
- *  - Livre seul (1 chap) : "Phm"       → 1 chapitre
- *
- * Séparateurs acceptés entre les livres : virgule (,) ou point-virgule (;)
- *
- * @param {string} txt - Le commentaire texte de ligne LB
- * @returns {number} Le nombre total de chapitres lus, ou 0 si la ligne est invalide
- */
-export function countChapters(txt) {
-  // Découper par virgule ou point-virgule
-  const references = txt
-    .split(/[,;]/)
-    .map((ref) => ref.trim())
-    .filter(Boolean);
-  let totalChapters = 0;
-
-  for (const ref of references) {
-    console.log(ref + " = " + parseChapterCount(ref))
-    totalChapters += parseChapterCount(ref);
-  }
-
-  return totalChapters;
-}
-
-/**
- * Calcule le nombre de chapitres pour une seule référence biblique.
- *
- * Stratégie : on cherche la plage numérique à la FIN de la référence,
- * indépendamment du format du nom du livre (avec ou sans espace, préfixe chiffre).
- *
- * Ex : "2Cor 11-13" → 3, "1 Cor 1-6" → 6, "Gal 1-2" → 2, "Phm" → 1
- *
- * @param {string} ref - Ex: "1Tes 1-5", "1 Cor 1-6", "Jn 3", "Phm"
- * @returns {number}
- */
-function parseChapterCount(ref) {
-  const trimmed = ref.trim();
-  if (!trimmed) return 0;
-
-  // Chercher une plage ou un numéro de chapitre en FIN de chaîne :
-  //   "... 11-13"  → start=11, end=13
-  //   "... 1 - 6" → start=1,  end=6
-  //   "... 3"     → start=3,  end=undefined
-  const rangeMatch = trimmed.match(/(\d+)\s*(?:[-‐‑‒–—]\s*(\d+))?\s*$/);
-
-  if (!rangeMatch) {
-    // Pas de chiffre du tout → livre à un seul chapitre (ex: "Phm", "Jud")
-    return 1;
-  }
-
-  // Vérifier qu'il y a bien un nom de livre avant la plage (au moins 1 lettre)
-  const before = trimmed.slice(0, rangeMatch.index).trim();
-  if (!before || !/[a-zA-Z\p{L}]/u.test(before)) return 0;
-
-  const start = parseInt(rangeMatch[1], 10);
-  const end = rangeMatch[2] ? parseInt(rangeMatch[2], 10) : start;
-
-  // Plage invalide (ex: "5-3")
-  if (end < start) return 0;
-
-  return end - start + 1;
-}
-
-export function countPages(txt) {
-  const m = txt.match(/p\s*(\d*)\s*[-‐‑‒–—]\s*p\s*(\d*)/i);
-  if (!m) return 0;
   return Number(m[2]) - Number(m[1]) + 1;
 }
 

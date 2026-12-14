@@ -1,6 +1,6 @@
 // excel.js
 // Génération Excel avec ExcelJS (support couleurs personnalisées)
-import { countChapters, countPages } from './app.js';
+import { countChapters, countPages } from './parser.js?v=20261214';
 export function parseFRDate(dateStr) {
   const [day, month, year] = dateStr.split('/');
   return new Date(year, month - 1, day);

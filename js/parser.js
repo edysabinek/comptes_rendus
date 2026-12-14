@@ -217,3 +217,42 @@ function applyJeuneToDay(date, day, comment) {
     'Commentaire': 'Jeune ' + comment?.trim() || ''
   };
 }
+
+export function countChapters(txt) {
+  if (!txt) return 0;
+  const references = txt
+    .split(/[,;]/)
+    .map((ref) => ref.trim())
+    .filter(Boolean);
+  let totalChapters = 0;
+
+  for (const ref of references) {
+    totalChapters += parseChapterCount(ref);
+  }
+
+  return totalChapters;
+}
+
+function parseChapterCount(ref) {
+  const trimmed = ref.trim();
+  if (!trimmed) return 0;
+
+  const rangeMatch = trimmed.match(/(\d+)\s*(?:[-‐‑‒–—]\s*(\d+))?\s*$/);
+  if (!rangeMatch) return 1;
+
+  const before = trimmed.slice(0, rangeMatch.index).trim();
+  if (!before || !/[a-zA-Z\p{L}]/u.test(before)) return 0;
+
+  const start = parseInt(rangeMatch[1], 10);
+  const end = rangeMatch[2] ? parseInt(rangeMatch[2], 10) : start;
+
+  if (end < start) return 0;
+  return end - start + 1;
+}
+
+export function countPages(txt) {
+  if (!txt) return 0;
+  const m = txt.match(/p\s*(\d*)\s*[-‐‑‒–—]\s*p\s*(\d*)/i);
+  if (!m) return 0;
+  return Number(m[2]) - Number(m[1]) + 1;
+}
