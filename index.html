@@ -3,375 +3,299 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mes CRs</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mes comptes rendus</title>
+    <meta name="description" content="Suivi des temps de prière et de lecture, avec bilan à partager et export Excel.">
+    <meta name="theme-color" content="#1d5199">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261214">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=20261217">
+
+    <!-- Numéro de version à changer à chaque mise en ligne (ici, et pour style.css et app.js) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "./js/analysis.js": "./js/analysis.js?v=20261217",
+            "./js/bilan.js": "./js/bilan.js?v=20261217",
+            "./js/dates.js": "./js/dates.js?v=20261217",
+            "./js/dom.js": "./js/dom.js?v=20261217",
+            "./js/excel.js": "./js/excel.js?v=20261217",
+            "./js/parser.js": "./js/parser.js?v=20261217",
+            "./js/share.js": "./js/share.js?v=20261217",
+            "./js/store.js": "./js/store.js?v=20261217",
+            "./js/summary.js": "./js/summary.js?v=20261217",
+            "./js/themes.js": "./js/themes.js?v=20261217",
+            "./js/validator.js": "./js/validator.js?v=20261217"
+        }
+    }
+    </script>
 </head>
 
 <body>
-    <div class="background-gradient"></div>
-
-    <div class="container">
-        <header class="header">
-            <div class="header-icon">📈</div>
+    <header class="site-header">
+        <div class="wrap">
             <h1>Mes comptes rendus</h1>
-            <p class="subtitle">Rendez compte plus facilement</p>
-        </header>
-
-        <div class="tabs">
-            <button class="tab-btn active" data-tab="saisie">
-                <span class="tab-icon">📝</span>
-                <span>Saisie</span>
-            </button>
-            <button class="tab-btn" data-tab="themes">
-                <span class="tab-icon">🏷️</span>
-                <span>Thèmes</span>
-            </button>
-            <button class="tab-btn" data-tab="analyse">
-                <span class="tab-icon">📊</span>
-                <span>Analyse</span>
-            </button>
+            <div class="tabs" role="tablist" aria-label="Rubriques">
+                <button type="button" role="tab" id="tab-saisie" aria-controls="saisie" aria-selected="true">Saisie</button>
+                <button type="button" role="tab" id="tab-themes" aria-controls="themes" aria-selected="false" tabindex="-1">Thèmes</button>
+                <button type="button" role="tab" id="tab-analyse" aria-controls="analyse" aria-selected="false" tabindex="-1">Analyse</button>
+            </div>
         </div>
+    </header>
 
-        <!-- TAB 1: SAISIE -->
-        <div class="tab-content active" id="saisie">
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">📅</span>
-                    <h2>Période de saisie</h2>
-                </div>
-                <div class="row">
-                    <div class="col col-md-6 form-group">
-                        <label for="year">Année</label>
-                        <input type="number" id="year" placeholder="2026" class="input-field">
-                    </div>
-                    <div class="col col-md-6 form-group">
+    <main class="wrap">
+        <div id="saisie" role="tabpanel" aria-labelledby="tab-saisie">
+            <section class="panel">
+                <h2>Vos notes</h2>
+                <p class="hint">Collez les notes d'une semaine ou d'un mois entier. Le bilan s'affiche après l'enregistrement.</p>
+
+                <div class="fields">
+                    <div class="field">
                         <label for="month">Mois</label>
-                        <input type="number" id="month" placeholder="01" class="input-field">
+                        <select id="month">
+                            <option value="">Choisir…</option>
+                            <option value="01">Janvier</option>
+                            <option value="02">Février</option>
+                            <option value="03">Mars</option>
+                            <option value="04">Avril</option>
+                            <option value="05">Mai</option>
+                            <option value="06">Juin</option>
+                            <option value="07">Juillet</option>
+                            <option value="08">Août</option>
+                            <option value="09">Septembre</option>
+                            <option value="10">Octobre</option>
+                            <option value="11">Novembre</option>
+                            <option value="12">Décembre</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="year">Année</label>
+                        <input type="number" id="year" min="2000" max="2100" inputmode="numeric">
                     </div>
                 </div>
-                <p class="info-text">
-                    Collez vos notes de la semaine (du lundi au dimanche) ou vos notes du mois. Le total s'affichera
-                    automatiquement ci-dessous.
-                </p>
-            </div>
 
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">📖</span>
-                    <h2>Notes</h2>
-                </div>
-                <div class="form-group">
-                    <textarea id="noteInput" rows="15" placeholder="Collez vos notes ici..."
-                        class="textarea-field"></textarea>
-                    <div class="char-counter">
-                        <span id="charCount">0</span> caractères
+                <div class="field">
+                    <div class="label-row">
+                        <label for="noteInput">Notes</label>
+                        <span id="charCount">0 caractère</span>
                     </div>
-                    <button id="btnVider" onclick="document.getElementById('noteInput').value = '';">Effacer</button>
+                    <textarea id="noteInput" rows="14" spellcheck="false"></textarea>
                 </div>
-            </div>
 
-            <div class="action-buttons">
-                <button id="saveBtn" class="btn btn-primary">
-                    <span class="btn-icon">💾</span>
-                    Enregistrer
-                </button>
-            </div>
-            <div id="syntaxErrorsReport"></div>
-            <div id="status" class="status-message"></div>
+                <details>
+                    <summary>Voir un exemple de notes</summary>
+                    <pre>≈≈===≈
+01
 
-            <!-- RÉSUMÉ HEBDOMADAIRE -->
+✅️ LB = 06h30 - 07h00 : Genèse 1-3
+✅️ PS = 07h00 - 07h30 : Dirigeants
+✅️ RDQD = 12h15 - 12h30
+✅️ Matin = 06h00 - 06h30
+✅️ LLC = 20h00 - 20h45 [p12-p45]
+✅️ Livre = Le berger et le troupeau
+✅️ EV = 18h00 - 18h30
+✅️ Jeune = Partiel</pre>
+                </details>
+
+                <div id="syntaxErrorsReport" aria-live="polite"></div>
+
+                <div class="actions">
+                    <button type="button" id="saveBtn" class="btn btn-primary">Enregistrer</button>
+                    <button type="button" id="clearBtn" class="btn">Effacer</button>
+                </div>
+            </section>
+
             <div id="weeklySummary"></div>
 
-            <div class="card excel-export-card">
-                <div class="card-header">
-                    <span class="card-icon">📊</span>
-                    <h2>Exporter en Excel</h2>
+            <section class="panel">
+                <h2>Exporter et sauvegarder</h2>
+                <p class="hint">Vos notes restent dans ce navigateur. Téléchargez une sauvegarde de temps en temps pour ne pas les perdre.</p>
+                <div class="button-pairs">
+                    <button type="button" id="generateMonthBtn" class="btn">Excel du mois</button>
+                    <button type="button" id="generateYearBtn" class="btn">Excel de l'année</button>
+                    <button type="button" id="backupBtn" class="btn">Télécharger une sauvegarde</button>
+                    <button type="button" id="restoreBtn" class="btn">Restaurer une sauvegarde</button>
                 </div>
-                <div class="export-buttons">
-                    <button id="generateMonthBtn" class="btn btn-secondary">
-                        <span class="btn-icon">📄</span>
-                        Export mensuel
-                    </button>
-                    <button id="generateYearBtn" class="btn btn-secondary">
-                        <span class="btn-icon">📅</span>
-                        Export annuel
-                    </button>
-                </div>
-            </div>
-
-            <div class="action-buttons backup-actions">
-                <button id="backupBtn" class="btn btn-secondary">
-                    <span class="btn-icon">📥</span>
-                    Télécharger backup
-                </button>
-                <button id="restoreBtn" class="btn btn-secondary">
-                    <span class="btn-icon">📤</span>
-                    Restaurer backup
-                </button>
-                <input type="file" id="restoreFile" accept=".json" style="display: none;">
-            </div>
+                <input type="file" id="restoreFile" accept=".json,application/json" aria-label="Fichier de sauvegarde" hidden>
+            </section>
         </div>
 
-        <!-- TAB 2: GESTION DES THÈMES -->
-        <div class="tab-content" id="themes">
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">🏷️</span>
-                    <h2>Gérer les sujets de prière</h2>
-                </div>
-                <p class="info-text">
-                    Définissez les sujets de prière que vous souhaitez suivre statistiquement.
-                    L'application détectera automatiquement ces sujets dans vos commentaires de prière (PS).
-                </p>
+        <div id="themes" role="tabpanel" aria-labelledby="tab-themes" hidden>
+            <section class="panel">
+                <h2>Sujets de prière</h2>
+                <p class="hint">Le temps passé sur chaque sujet est compté dans vos bilans et dans l'Excel.</p>
 
-                <div class="theme-input-group">
-                    <input type="text" id="newTheme"
-                        placeholder="Nouveau sujet (ex: Dirigeants, Retraite_matin, Moi...)" class="input-field">
-                    <input type="color" id="themeColor" value="#6366f1" class="color-picker">
-                    <button id="addThemeBtn" class="btn btn-primary">
-                        <span class="btn-icon">➕</span>
-                        Ajouter
-                    </button>
-                </div>
+                <form id="themeForm" class="theme-form">
+                    <div class="field">
+                        <label for="newTheme">Nouveau sujet</label>
+                        <input type="text" id="newTheme" placeholder="Dirigeants" autocomplete="off" required>
+                    </div>
+                    <div class="field">
+                        <label for="themeColor">Couleur</label>
+                        <input type="color" id="themeColor" value="#2f6fb5">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ajouter</button>
+                </form>
 
-                <div id="themesList" class="themes-list"></div>
-            </div>
+                <div id="themesList"></div>
+            </section>
 
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">ℹ️</span>
-                    <h2>Comment ça fonctionne</h2>
-                </div>
-                <div class="help-content">
-                    <p><strong>Format dans vos notes :</strong></p>
-                    <pre>PS = 08h36 a 09h05 : Retraite_matin
+            <section class="panel">
+                <h2>Comment un sujet est reconnu</h2>
+                <p>Écrivez son nom après les deux-points, sur la ligne PS :</p>
+                <pre>PS = 08h36 à 09h05 : Retraite_matin
 PS = 13h10 à 13h47 : Dirigeants
-PS = 05h05 - 05h17 : Moi
-                </pre>
-
-                    <p class="mt-3"><strong>Sujets suivis :</strong></p>
-                    <div id="themesHelp" class="themes-help"></div>
-
-                    <p class="mt-3"><strong>Détection automatique :</strong></p>
-                    <p>L'application détecte le nom du sujet dans le commentaire après ":" de chaque ligne PS. Les
-                        statistiques apparaîtront dans le résumé hebdomadaire et dans l'Excel.</p>
-                </div>
-            </div>
+PS = 05h05 - 05h17 : Moi</pre>
+            </section>
         </div>
 
-        <!-- TAB 3: ANALYSE -->
-        <div class="tab-content" id="analyse">
-            <!-- Statistiques sur période personnalisée -->
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">📅</span>
-                    <h2>Statistiques Globales par Période</h2>
-                </div>
-                <p class="info-text">Sélectionnez une période pour afficher le résumé global (Lecture, Prière, etc.) sur
-                    ces dates.</p>
-                <div class="row">
-                    <div class="col col-md-5 form-group">
-                        <label for="customStartDate">Date de début</label>
-                        <input type="date" id="customStartDate" class="input-field">
+        <div id="analyse" role="tabpanel" aria-labelledby="tab-analyse" hidden>
+            <section class="panel">
+                <h2>Bilan sur une période</h2>
+                <div class="fields with-button">
+                    <div class="field">
+                        <label for="customStartDate">Du</label>
+                        <input type="date" id="customStartDate">
                     </div>
-                    <div class="col col-md-5 form-group">
-                        <label for="customEndDate">Date de fin</label>
-                        <input type="date" id="customEndDate" class="input-field">
+                    <div class="field">
+                        <label for="customEndDate">Au</label>
+                        <input type="date" id="customEndDate">
                     </div>
-                    <div class="col col-md-2 form-group" style="display: flex; align-items: flex-end;">
-                        <button id="showCustomStatsBtn" class="btn btn-primary"
-                            style="width: 100%; padding: 0.875rem 1rem;">
-                            <span class="btn-icon">📊</span>
-                            Calculer
-                        </button>
-                    </div>
+                    <button type="button" id="showCustomStatsBtn" class="btn btn-primary">Afficher</button>
                 </div>
                 <div id="customPeriodSummary"></div>
-            </div>
+            </section>
 
-            <!-- Rubrique: Importunités / Proclamations -->
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">🎺📢</span>
-                    <h2>Importunités / Proclamations</h2>
+            <section class="panel">
+                <h2>Bilan de l'année</h2>
+                <div class="fields with-button">
+                    <div class="field">
+                        <label for="globalStatsYear">Année</label>
+                        <input type="number" id="globalStatsYear" min="2000" max="2100" inputmode="numeric">
+                    </div>
+                    <button type="button" id="showGlobalStatsBtn" class="btn btn-primary" aria-expanded="false" aria-controls="globalSummary">Afficher</button>
                 </div>
-                <p class="info-text">
-                    Consultez le nombre total d'importunités ou proclamations élevées sur une période donnée en fonction du thème.
-                </p>
-                <div class="row">
-                    <div class="col col-md-3 form-group">
-                        <label for="impStartDate">Date de début</label>
-                        <input type="date" id="impStartDate" class="input-field">
+                <div id="globalSummary" hidden></div>
+            </section>
+
+            <section class="panel">
+                <h2>Temps de prière par sujet</h2>
+                <div class="fields with-button">
+                    <div class="field">
+                        <label for="analysisPeriod">Période</label>
+                        <select id="analysisPeriod">
+                            <option value="week">Sept derniers jours</option>
+                            <option value="month">Ce mois-ci</option>
+                            <option value="year">Toute l'année</option>
+                            <option value="custom">Choisir les dates</option>
+                        </select>
                     </div>
-                    <div class="col col-md-3 form-group">
-                        <label for="impEndDate">Date de fin</label>
-                        <input type="date" id="impEndDate" class="input-field">
+                    <button type="button" id="analyzeBtn" class="btn btn-primary">Afficher</button>
+                </div>
+                <div id="prayerCustomDates" class="fields" hidden>
+                    <div class="field">
+                        <label for="prayerStartDate">Du</label>
+                        <input type="date" id="prayerStartDate">
                     </div>
-                    <div class="col col-md-4 form-group">
-                        <label for="impThemeInput">Thème recherché (laisser vide pour tous)</label>
-                        <input type="text" id="impThemeInput" placeholder="Ex: Imp1, Fr, ..." class="input-field">
+                    <div class="field">
+                        <label for="prayerEndDate">Au</label>
+                        <input type="date" id="prayerEndDate">
                     </div>
-                    <div class="col col-md-2 form-group" style="display: flex; align-items: flex-end;">
-                        <button id="showImpStatsBtn" class="btn btn-primary"
-                            style="width: 100%; padding: 0.875rem 1rem;">
-                            <span class="btn-icon">🔍</span>
-                            Calculer
-                        </button>
+                </div>
+                <div class="topic-analysis">
+                    <div id="analysisResults"></div>
+                    <div id="chartBox" class="chart-box" hidden>
+                        <canvas id="themeChart" role="img" aria-label="Répartition du temps de prière par sujet"></canvas>
                     </div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Importunités et proclamations</h2>
+                <div class="fields">
+                    <div class="field">
+                        <label for="impStartDate">Du</label>
+                        <input type="date" id="impStartDate">
+                    </div>
+                    <div class="field">
+                        <label for="impEndDate">Au</label>
+                        <input type="date" id="impEndDate">
+                    </div>
+                </div>
+                <div class="fields with-button">
+                    <div class="field">
+                        <label for="impThemeInput">Thème <small>(facultatif)</small></label>
+                        <input type="text" id="impThemeInput" placeholder="Tous les thèmes">
+                    </div>
+                    <button type="button" id="showImpStatsBtn" class="btn btn-primary">Afficher</button>
                 </div>
                 <div id="impResults"></div>
-            </div>
-
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">📊</span>
-                    <h2>Analyse des sujets de prière</h2>
-                </div>
-
-                <div class="analysis-controls">
-                    <select id="analysisPeriod" class="input-field">
-                        <option value="week">7 derniers jours glissants</option>
-                        <option value="month">Ce mois</option>
-                        <option value="year">Cette année</option>
-                        <option value="custom">Autre (Période personnalisée)</option>
-                    </select>
-                    <button id="analyzeBtn" class="btn btn-primary">
-                        <span class="btn-icon">🔍</span>
-                        Analyser
-                    </button>
-                </div>
-
-                <div id="prayerCustomDates" class="row prayer-custom-dates" style="display: none; margin-bottom: 1.5rem;">
-                    <div class="col col-md-6 form-group">
-                        <label for="prayerStartDate">Date de début</label>
-                        <input type="date" id="prayerStartDate" class="input-field">
-                    </div>
-                    <div class="col col-md-6 form-group">
-                        <label for="prayerEndDate">Date de fin</label>
-                        <input type="date" id="prayerEndDate" class="input-field">
-                    </div>
-                </div>
-
-                <div id="analysisResults" class="analysis-results">
-                    <p class="empty-state">Cliquez sur "Analyser" pour voir la répartition du temps de prière par sujet
-                    </p>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">📈</span>
-                    <h2>Graphique de répartition</h2>
-                </div>
-                <canvas id="themeChart" width="400" height="300"></canvas>
-            </div>
-
-            <!-- Bilan Global annuel -->
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-icon">🌐</span>
-                    <h2>Bilan Global</h2>
-                </div>
-                <p class="info-text">
-                    Synthèse complète de vos données enregistrées pour l'année sélectionnée (par défaut l'année en cours), incluant le nombre et la liste des livres lus ainsi que le détail des traités distribués.
-                </p>
-                <div class="row" style="margin-bottom: 1rem;">
-                    <div class="col col-md-4 form-group" style="margin-bottom: 0;">
-                        <label for="globalStatsYear">Année</label>
-                        <input type="number" id="globalStatsYear" placeholder="2026" class="input-field">
-                    </div>
-                    <div class="col col-md-8 form-group" style="display: flex; align-items: flex-end; margin-bottom: 0;">
-                        <button id="showGlobalStatsBtn" class="btn btn-primary" type="button" style="width: 100%;">
-                            <span class="btn-icon">📚</span>
-                            Afficher le bilan global
-                        </button>
-                    </div>
-                </div>
-                <div id="globalSummary" style="display: none;"></div>
-            </div>
-
+            </section>
         </div>
-    </div>
+    </main>
 
-    <!-- MODAL DE PARTAGE DU BILAN -->
-    <div id="shareModal" class="share-modal" aria-hidden="true">
-        <div class="share-modal-content" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
-            <div class="share-modal-header">
-                <h2 id="shareModalTitle">📤 Partager le bilan</h2>
-                <button id="closeShareModalBtn" class="share-close-btn" type="button" aria-label="Fermer">&times;</button>
+    <dialog id="shareDialog" aria-labelledby="shareTitle">
+        <div class="dialog-body">
+            <div class="dialog-head">
+                <h2 id="shareTitle">Partager le bilan</h2>
+                <button type="button" id="closeShare" class="btn-close" aria-label="Fermer">&times;</button>
             </div>
 
-            <div class="share-type-toggle">
-                <button type="button" class="share-type-btn active" data-type="weekly">📅 Bilan Hebdomadaire</button>
-                <button type="button" class="share-type-btn" data-type="monthly">🗓️ Bilan Mensuel</button>
+            <fieldset class="switch">
+                <legend class="visually-hidden">Type de bilan</legend>
+                <label><input type="radio" name="reportType" value="weekly" checked><span>Semaine</span></label>
+                <label><input type="radio" name="reportType" value="monthly"><span>Mois</span></label>
+            </fieldset>
+
+            <div class="field">
+                <label for="shareUserName">Signature</label>
+                <input type="text" id="shareUserName" autocomplete="off">
             </div>
 
-            <div class="share-settings-grid">
-                <div class="form-group">
-                    <label for="shareUserName">Nom / Signature</label>
-                    <input type="text" id="shareUserName" class="input-field" placeholder="Sr Sabine 👩🏽‍🦱">
+            <div id="weeklyGoals" class="fields">
+                <div class="field">
+                    <label for="shareObjJeune">Objectif jeûne (jours)</label>
+                    <input type="number" id="shareObjJeune" min="0" inputmode="numeric">
                 </div>
             </div>
 
-            <div id="shareWeeklyObjectives" class="share-objectives-grid">
-                <div class="form-group">
-                    <label for="shareObjJeune">Objectif Jeûne (jours)</label>
-                    <input type="number" id="shareObjJeune" class="input-field" placeholder="21">
+            <div id="monthlyGoals" class="fields goals" hidden>
+                <div class="field">
+                    <label for="shareObjRdqd">Objectif RDQD</label>
+                    <input type="number" id="shareObjRdqd" min="0" inputmode="numeric">
+                </div>
+                <div class="field">
+                    <label for="shareObjPs">PS (heures)</label>
+                    <input type="number" id="shareObjPs" min="0" inputmode="numeric">
+                </div>
+                <div class="field">
+                    <label for="shareObjLb">LB (chapitres)</label>
+                    <input type="number" id="shareObjLb" min="0" inputmode="numeric">
                 </div>
             </div>
 
-            <div id="shareMonthlyObjectives" class="share-objectives-grid" style="display: none;">
-                <div class="form-group">
-                    <label for="shareObjRdqd">Obj. RDQD</label>
-                    <input type="number" id="shareObjRdqd" class="input-field" placeholder="30">
-                </div>
-                <div class="form-group">
-                    <label for="shareObjPs">Obj. PS (h)</label>
-                    <input type="number" id="shareObjPs" class="input-field" placeholder="38">
-                </div>
-                <div class="form-group">
-                    <label for="shareObjLb">Obj. LB (chaps)</label>
-                    <input type="number" id="shareObjLb" class="input-field" placeholder="240">
-                </div>
+            <div class="field">
+                <label for="shareMessage">Message <small>(modifiable)</small></label>
+                <textarea id="shareMessage" rows="12"></textarea>
             </div>
 
-            <div class="form-group">
-                <label for="shareMessagePreview">Aperçu du message (modifiable avant envoi)</label>
-                <textarea id="shareMessagePreview" rows="14" class="textarea-field share-preview-textarea"></textarea>
+            <button type="button" id="whatsappBtn" class="btn btn-primary btn-block">Envoyer sur WhatsApp</button>
+            <div class="share-others">
+                <button type="button" id="copyBtn" class="btn">Copier</button>
+                <button type="button" id="emailBtn" class="btn">E-mail</button>
+                <button type="button" id="nativeShareBtn" class="btn">Autre…</button>
             </div>
-
-            <div id="shareFeedback" class="share-feedback"></div>
-
-            <div class="share-actions-bar">
-                <button type="button" id="copyShareBtn" class="btn btn-primary">
-                    <span class="btn-icon">📋</span>
-                    Copier
-                </button>
-                <button type="button" id="whatsappShareBtn" class="btn btn-whatsapp">
-                    <span class="btn-icon">💬</span>
-                    WhatsApp
-                </button>
-                <button type="button" id="emailShareBtn" class="btn btn-secondary">
-                    <span class="btn-icon">✉️</span>
-                    Email
-                </button>
-                <button type="button" id="nativeShareBtn" class="btn btn-secondary">
-                    <span class="btn-icon">📤</span>
-                    Partager...
-                </button>
-            </div>
+            <p id="shareFeedback" class="feedback" role="status"></p>
         </div>
-    </div>
+    </dialog>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-    <script type="module" src="js/app.js?v=20261214"></script>
+    <div id="toast" class="toast" role="status"></div>
+
+    <!-- app.js passe en premier : l'application reste utilisable pendant le chargement des bibliothèques -->
+    <script type="module" src="js/app.js?v=20261217"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </body>
 
 </html>

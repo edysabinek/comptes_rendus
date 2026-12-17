@@ -1,10 +1,7 @@
 // excel.js
 // Génération Excel avec ExcelJS (support couleurs personnalisées)
-import { countChapters, countPages } from './parser.js?v=20261214';
-export function parseFRDate(dateStr) {
-  const [day, month, year] = dateStr.split('/');
-  return new Date(year, month - 1, day);
-}
+import { filterByMonth, parseFRDate } from './dates.js';
+import { countChapters, countPages } from './parser.js';
 
 export async function generateExcel(journal, label, themes, exportType = 'monthly') {
   const workbook = new ExcelJS.Workbook();
@@ -73,7 +70,7 @@ function createDetailedSheet(workbook, journal, sheetName) {
   ws.getRow(1).fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FF6366F1' }
+    fgColor: { argb: 'FF1D5199' }
   };
   ws.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
   ws.getRow(1).height = 25;
@@ -93,7 +90,7 @@ function createDetailedSheet(workbook, journal, sheetName) {
 
     // Colorer selon l'activité
     const activityColors = {
-      'LB': 'FFE0E7FF',
+      'LB': 'FFE3EDF9',
       'PS': 'FFDCFCE7',
       'ADG': 'FFDCFCE7',
       'RDQD': 'FFFEF3C7',
@@ -170,7 +167,7 @@ function createMonthlyResumeSheet(workbook, journal, monthLabel) {
   ws.getRow(1).fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FF8B5CF6' }
+    fgColor: { argb: 'FF1D5199' }
   };
   ws.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
   ws.getRow(1).height = 25;
@@ -181,11 +178,11 @@ function createMonthlyResumeSheet(workbook, journal, monthLabel) {
 
     // Colorer les lignes de total semaine
     if (row.Date?.toString().startsWith('Semaine')) {
-      excelRow.font = { bold: true, color: { argb: 'FF6366F1' } };
+      excelRow.font = { bold: true, color: { argb: 'FF1D5199' } };
       excelRow.fill = {
         type: 'pattern',
         pattern: 'solid',
-        fgColor: { argb: 'FFE0E7FF' }
+        fgColor: { argb: 'FFE3EDF9' }
       };
     }
     // Colorer le total mois
@@ -239,7 +236,7 @@ function createThemeAnalysisSheet(workbook, journal, themes, sheetName) {
   ws.mergeCells('A1:D1');
   const titleCell = ws.getCell('A1');
   titleCell.value = 'ANALYSE DU TEMPS DE PRIÈRE PAR SUJET';
-  titleCell.font = { bold: true, size: 16, color: { argb: 'FF6366F1' } };
+  titleCell.font = { bold: true, size: 16, color: { argb: 'FF1D5199' } };
   titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
   ws.getRow(1).height = 30;
 
@@ -250,7 +247,7 @@ function createThemeAnalysisSheet(workbook, journal, themes, sheetName) {
   headerRow.fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FF6366F1' }
+    fgColor: { argb: 'FF1D5199' }
   };
   headerRow.height = 25;
   headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -558,13 +555,6 @@ function getISOWeek(date) {
   tempDate.setDate(tempDate.getDate() + 3 - (tempDate.getDay() + 6) % 7);
   const week1 = new Date(tempDate.getFullYear(), 0, 4);
   return 1 + Math.round(((tempDate - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
-}
-
-function filterByMonth(data, year, month) {
-  return data.filter(entry => {
-    const [day, m, y] = entry.Date.split('/');
-    return parseInt(y) === year && parseInt(m) === month;
-  });
 }
 
 function getMonthName(month) {
