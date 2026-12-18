@@ -51,17 +51,23 @@ function renderIssues(issues) {
     return;
   }
 
-  const errors = issues.filter(issue => issue.type === 'error').length;
+  const errors = issues.filter(issue => issue.type === 'error');
+  const warnings = issues.filter(issue => issue.type === 'warning');
+
+  const list = (items, title) => items.length === 0 ? '' : `
+    <h3>${title}</h3>
+    <ul>
+      ${items.map(issue => `
+        <li>
+          <strong>${escapeHtml(issue.day)}</strong> ${escapeHtml(issue.message)}
+          <code>${escapeHtml(issue.line)}</code>
+        </li>`).join('')}
+    </ul>`;
+
   container.innerHTML = `
-    <div class="issues ${errors ? 'has-errors' : ''}">
-      <h3>${errors ? `${plural(errors, 'erreur')} à corriger avant d'enregistrer` : `${plural(issues.length, 'ligne')} à vérifier`}</h3>
-      <ul>
-        ${issues.map(issue => `
-          <li class="${issue.type}">
-            <strong>${escapeHtml(issue.day)}</strong> ${escapeHtml(issue.message)}
-            <code>${escapeHtml(issue.line)}</code>
-          </li>`).join('')}
-      </ul>
+    <div class="issues ${errors.length ? 'has-errors' : ''}">
+      ${list(errors, `${plural(errors.length, 'erreur')} à corriger avant d'enregistrer`)}
+      ${list(warnings, `${plural(warnings.length, 'ligne')} à vérifier (n'empêche pas d'enregistrer)`)}
     </div>`;
 }
 

@@ -1,15 +1,23 @@
 // parser.js
 // Parse le texte Samsung Note en lignes d'activités détaillées
 
+/**
+ * Découpe les notes en journées. Le numéro du jour est le premier nombre après le séparateur,
+ * qu'il soit sur la ligne suivante ou collé au séparateur (« ≈≈===≈=====24 »).
+ * `day` vaut null si la journée n'a pas de numéro.
+ */
+export function splitDays(text) {
+  return text.split(/[=≈]*≈[=≈]*/).map(block => {
+    const number = block.match(/^\s*(\d{1,2})(?![\dh])/)?.[1];
+    return { day: number ? number.padStart(2, '0') : null, block };
+  });
+}
+
 export function parseSamsungNote(text, year, month) {
   const activities = [];
-  const blocks = text.split(/≈≈===≈/);
 
-  blocks.forEach(block => {
-    const dayMatch = block.match(/^\s*(\d{2})/m);
-    if (!dayMatch) return;
-
-    const day = dayMatch[1];
+  splitDays(text).forEach(({ day, block }) => {
+    if (!day) return;
     const date = `${day}/${month}/${year}`;
 
     // LB : ([\p{L}0-9 -_|+*]*?)
@@ -252,7 +260,8 @@ function parseChapterCount(ref) {
 
 export function countPages(txt) {
   if (!txt) return 0;
-  const m = txt.match(/p\s*(\d*)\s*[-‐‑‒–—]\s*p\s*(\d*)/i);
-  if (!m) return 0;
+  // « p109 - p » (page de fin oubliée) ne compte rien
+  const m = txt.match(/p\s*(\d+)\s*[-‐‑‒–—]\s*p\s*(\d+)/i);
+  if (!m || Number(m[2]) < Number(m[1])) return 0;
   return Number(m[2]) - Number(m[1]) + 1;
 }

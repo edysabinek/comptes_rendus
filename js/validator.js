@@ -1,3 +1,5 @@
+import { splitDays } from './parser.js';
+
 // validator.js
 // Analyse le texte brut des notes Samsung Note et remonte les erreurs et avertissements de saisie.
 
@@ -5,11 +7,12 @@ export function validateSamsungNote(text) {
   const issues = [];
   if (!text || !text.trim()) return issues;
 
-  const blocks = text.split(/≈≈===≈/);
+  let previousDay = null;
 
-  blocks.forEach((block, blockIndex) => {
-    const dayMatch = block.match(/^\s*(\d{2})/m);
-    const day = dayMatch ? `Jour ${dayMatch[1]}` : `Bloc #${blockIndex + 1}`;
+  splitDays(text).forEach(({ day: number, block }) => {
+    let day = `Jour ${number}`;
+    if (!number) day = previousDay ? `Après le jour ${previousDay} (numéro du jour manquant)` : 'Avant le premier jour';
+    previousDay = number || previousDay;
 
     const lines = block.split(/\r?\n/);
 
@@ -113,6 +116,14 @@ export function validateSamsungNote(text) {
           const bracketContent = activityLine.match(/\[([^\]]*)\]/)?.[1];
           if (bracketContent) {
             const pageMatch = bracketContent.match(/p\s*(\d+)\s*[-‐‑‒–—]\s*p\s*(\d+)/i);
+            if (!pageMatch && /p\s*\d+\s*[-‐‑‒–—]\s*p\s*$/i.test(bracketContent.trim()) && timeMatch && timeMatch[1] !== timeMatch[2]) {
+              issues.push({
+                day,
+                line: trimmed,
+                type: 'warning',
+                message: 'Page de fin manquante : ces pages ne seront pas comptées'
+              });
+            }
             if (pageMatch) {
               const pStart = parseInt(pageMatch[1], 10);
               const pEnd = parseInt(pageMatch[2], 10);

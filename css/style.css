@@ -292,11 +292,15 @@ input[type="color"] {
     color: var(--amber);
 }
 
+.issues ul + h3 {
+    margin-top: 1.25rem;
+}
+
 .issues.has-errors {
     background: var(--red-pale);
 }
 
-.issues.has-errors h3, .issues .error strong {
+.issues.has-errors h3:first-child {
     color: var(--red);
 }
 
